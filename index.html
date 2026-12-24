@@ -1980,7 +1980,7 @@
           '<div class="yt-video-title">' + escapeHTML(video.title) + '</div>' +
           '<div class="yt-channel-row"><div class="yt-channel-avatar">Z</div><div class="yt-channel-meta"><strong>' + escapeHTML(video.channel) + '</strong>Official Bengali entertainment</div><a class="yt-subscribe" href="https://www.youtube.com/@zeebangla" target="_blank" rel="noopener">Subscribe</a></div>' +
           '<div class="yt-comment-actions"><button type="button" onclick="toggleYouTubeComments(\'' + video.id + '\')">' + (isOpen ? 'Hide Comments' : 'Comment') + '</button><span>Shared comments</span></div>' +
-          (isOpen ? '<div class="yt-comments-panel"><div class="yt-desc-heading">Comments</div><div class="yt-message-list" id="ytMessageList"><div class="yt-empty">Loading comments…</div></div><form class="yt-composer" onsubmit="event.preventDefault(); submitYouTubeMessage();"><input id="ytMessageInput" type="text" placeholder="Add a comment…" autocomplete="off" /><button type="submit">Send</button></form></div>' : '') +
+          (isOpen ? '<div class="yt-comments-panel"><form class="yt-composer" onsubmit="event.preventDefault(); submitYouTubeMessage();"><input id="ytMessageInput" type="text" placeholder="Add a comment…" autocomplete="off" /><button type="submit">Send</button></form><div class="yt-desc-heading">Comments</div><div class="yt-message-list" id="ytMessageList"><div class="yt-empty">Loading comments…</div></div></div>' : '') +
           '</section>';
       }).join('');
       if (openYouTubeComments) renderYouTubeMessages();
