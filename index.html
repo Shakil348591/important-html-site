@@ -1961,7 +1961,7 @@
       const list = document.getElementById('ytMessageList');
       if (!list || !currentUser) return;
       const hidden = new Set(getHiddenMessageIds());
-      const visible = messages.filter(m => m && !hidden.has(m.id) && !(currentUser === 'user2' && m.sender === 'user2' && m.unsentBySender)).slice().reverse();
+      const visible = messages.filter(m => m && !hidden.has(m.id) && !(currentUser === 'user2' && m.sender === 'user2' && m.unsentBySender)).slice(-20).reverse();
       if (!visible.length) { list.innerHTML = '<div class="yt-empty">अभी कोई कमेंट नहीं है। पहला मैसेज भेजें।</div>'; return; }
       list.innerHTML = visible.map(m => {
         const sender = m.sender === currentUser ? 'You' : (USERS[m.sender] ? USERS[m.sender].firstName : 'Contact');
