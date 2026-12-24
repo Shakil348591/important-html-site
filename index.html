@@ -1942,8 +1942,9 @@
     let activeYouTubeVideoId = YOUTUBE_VIDEO_ITEMS[0].id;
 
     function toggleYouTubeComments(videoId) {
+      const samePanelWasOpen = openYouTubeComments && activeYouTubeVideoId === videoId;
       activeYouTubeVideoId = videoId || activeYouTubeVideoId;
-      openYouTubeComments = !(openYouTubeComments && activeYouTubeVideoId === videoId);
+      openYouTubeComments = !samePanelWasOpen;
       renderYouTubeFeed();
     }
     function submitYouTubeMessage() {
