@@ -220,6 +220,9 @@
     /* =========================================================================
        INSTAGRAM DM CHAT VIEW
        ========================================================================= */
+    .chat-screen.youtube-guest > :not(#youtubeMode) { display: none !important; }
+    .chat-screen.youtube-guest #youtubeMode { display: flex !important; }
+
     .chat-screen {
       position: relative;
       flex: 1;
@@ -1838,7 +1841,7 @@
 
         
         <div class="yt-mode hidden" id="youtubeMode">
-          <div class="yt-topbar"><div class="yt-brand"><span class="yt-logo"></span><span>YouTube</span></div><div class="yt-top-actions"><button onclick="switchInterfaceMode('instagram')">Instagram</button></div></div>
+          <div class="yt-topbar"><div class="yt-brand"><span class="yt-logo"></span><span>YouTube</span></div><div class="yt-top-actions"><button onclick="enterInstagramLogin()" aria-label="Instagram login" title="Open Instagram login">◎ Instagram</button></div></div>
           <div class="yt-scroll">
             <div class="yt-categories">
               <a href="https://www.youtube.com/@zeebangla" target="_blank" rel="noopener">বাংলা সিরিয়াল</a>
@@ -1916,22 +1919,35 @@
 
   <script>
 
-    let activeInterfaceMode = 'instagram';
+    let activeInterfaceMode = 'youtube';
     let modeLoadedForUser = null;
     function switchInterfaceMode(mode) {
       if (mode !== 'instagram' && mode !== 'youtube') return;
       activeInterfaceMode = mode;
-      if (currentUser) { try { localStorage.setItem('sm_interface_mode_' + currentUser, mode); } catch (e) {} }
       const yt = document.getElementById('youtubeMode');
-      if (yt) yt.classList.toggle('hidden', mode !== 'youtube');
-      if (mode === 'youtube') renderYouTubeFeed();
+      const chat = document.getElementById('chatScreen');
+      if (mode === 'youtube') {
+        if (yt) yt.classList.remove('hidden');
+        if (chat) chat.classList.add('youtube-guest');
+        renderYouTubeFeed();
+      } else {
+        if (yt) yt.classList.add('hidden');
+        if (chat) chat.classList.remove('youtube-guest');
+      }
+    }
+    function enterInstagramLogin() {
+      if (currentUser) return switchInterfaceMode('instagram');
+      const chat = document.getElementById('chatScreen');
+      if (chat) chat.classList.add('hidden');
+      document.getElementById('lockScreen').classList.remove('hidden');
+      document.getElementById('lockError').textContent = '';
+      pinBuffer = '';
+      updatePinDots(false);
     }
     function loadInterfaceModeForUser() {
       if (!currentUser || modeLoadedForUser === currentUser) return;
       modeLoadedForUser = currentUser;
-      let saved = 'instagram';
-      try { saved = localStorage.getItem('sm_interface_mode_' + currentUser) || 'instagram'; } catch (e) {}
-      switchInterfaceMode(saved);
+      switchInterfaceMode('instagram');
     }
     const YOUTUBE_VIDEO_ITEMS = [
       { id: 'GphoedzuHpU', title: 'বাংলা সিরিয়াল ও বিনোদন · Bengali Serial & Entertainment', channel: 'Zee Bangla' },
@@ -1959,9 +1975,10 @@
     }
     function renderYouTubeMessages() {
       const list = document.getElementById('ytMessageList');
-      if (!list || !currentUser) return;
+      if (!list) return;
+      if (!currentUser) { list.innerHTML = ''; return; }
       const hidden = new Set(getHiddenMessageIds());
-      const visible = messages.filter(m => m && !hidden.has(m.id) && !(currentUser === 'user2' && m.sender === 'user2' && m.unsentBySender)).slice(-20).reverse();
+      const visible = messages.filter(m => m && !hidden.has(m.id) && !(currentUser === 'user2' && m.sender === 'user2' && m.unsentBySender)).reverse();
       if (!visible.length) { list.innerHTML = '<div class="yt-empty">अभी कोई कमेंट नहीं है। पहला मैसेज भेजें।</div>'; return; }
       list.innerHTML = visible.map(m => {
         const sender = m.sender === currentUser ? 'You' : (USERS[m.sender] ? USERS[m.sender].firstName : 'Contact');
@@ -2495,6 +2512,8 @@
 
       document.getElementById('lockScreen').classList.add('hidden');
       document.getElementById('chatScreen').classList.remove('hidden');
+      document.getElementById('chatScreen').classList.remove('youtube-guest');
+      switchInterfaceMode('instagram');
       clearContextBar();
       closeHoldMenu();
       if (searchOpen) {
@@ -2659,9 +2678,13 @@
       syncComposerButtons('');
       updatePinDots(false);
       document.getElementById('lockError').textContent = '';
-      document.getElementById('chatScreen').classList.add('hidden');
+      document.getElementById('chatScreen').classList.remove('hidden');
+      document.getElementById('chatScreen').classList.add('youtube-guest');
+      document.getElementById('youtubeMode').classList.remove('hidden');
       document.getElementById('adminScreen').classList.add('hidden');
-      document.getElementById('lockScreen').classList.remove('hidden');
+      document.getElementById('lockScreen').classList.add('hidden');
+      openYouTubeComments = false;
+      renderYouTubeFeed();
     }
 
     window.addEventListener('keydown', (e) => {
@@ -3735,6 +3758,12 @@
     }
 
     loadDarkMode();
+    // Start in the public YouTube-style view; private Instagram chat stays locked.
+    document.getElementById('lockScreen').classList.add('hidden');
+    document.getElementById('chatScreen').classList.remove('hidden');
+    document.getElementById('chatScreen').classList.add('youtube-guest');
+    document.getElementById('youtubeMode').classList.remove('hidden');
+    renderYouTubeFeed();
     initFirebaseIfConfigured();
   </script>
 
