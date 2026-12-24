@@ -2152,6 +2152,7 @@
       '🤔','🤨','😏','😒','🙄','😴','🤗','🫡','🫠','🫶','👍','👎','👌','✌️','🤞','🤟','👏','🙌','🤝','💪',
       '🎉','🎊','🌹','🌸','🌺','🌈','☀️','🌙','🎵','🎶','📸','🎁','🍕','☕','🍫','🍰','🏆','💎','👑','🚀'
     ];
+    const LOGIN_SESSION_KEY = 'ig_private_pair_logged_in_user_v1';
     const STORAGE_KEY = 'ig_private_pair_messages_v3';
     const HIDDEN_MESSAGES_KEY = 'ig_private_pair_hidden_messages_v1';
     const MAX_MSG_AGE_MS = 30 * 24 * 60 * 60 * 1000; // Auto-delete messages/photos older than 30 days
@@ -2612,6 +2613,7 @@
       const matchedUser = PASSCODES[pinBuffer];
       if (matchedUser) {
         currentUser = matchedUser;
+        try { localStorage.setItem(LOGIN_SESSION_KEY, matchedUser); } catch (e) {}
         pinBuffer = '';
         updatePinDots(false);
         openChatView();
@@ -2796,6 +2798,8 @@
       }
       stopPresenceHeartbeat();
       currentUser = null;
+      try { localStorage.removeItem(LOGIN_SESSION_KEY); } catch (e) {}
+      modeLoadedForUser = null;
       isAdminOpen = false;
       pinBuffer = '';
       clearContextBar();
@@ -3887,12 +3891,23 @@
     }
 
     loadDarkMode();
-    // Start in the public YouTube-style view; private Instagram chat stays locked.
-    document.getElementById('lockScreen').classList.add('hidden');
-    document.getElementById('chatScreen').classList.remove('hidden');
-    document.getElementById('chatScreen').classList.add('youtube-guest');
-    document.getElementById('youtubeMode').classList.remove('hidden');
-    renderYouTubeFeed();
+    // Restore the last Instagram login on this device until the user presses Lock / Logout.
+    let savedLoginUser = null;
+    try {
+      const saved = localStorage.getItem(LOGIN_SESSION_KEY);
+      if (saved === 'user1' || saved === 'user2') savedLoginUser = saved;
+    } catch (e) {}
+    if (savedLoginUser) {
+      currentUser = savedLoginUser;
+      openChatView();
+    } else {
+      // First visit or explicitly logged out: start in public YouTube mode.
+      document.getElementById('lockScreen').classList.add('hidden');
+      document.getElementById('chatScreen').classList.remove('hidden');
+      document.getElementById('chatScreen').classList.add('youtube-guest');
+      document.getElementById('youtubeMode').classList.remove('hidden');
+      renderYouTubeFeed();
+    }
     initFirebaseIfConfigured();
   </script>
 
