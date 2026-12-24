@@ -1946,7 +1946,7 @@
       const list = document.getElementById('ytMessageList');
       if (!list || !currentUser) return;
       const hidden = new Set(getHiddenMessageIds());
-      const visible = messages.filter(m => m && !hidden.has(m.id) && !(currentUser === 'user2' && m.sender === 'user2' && m.unsentBySender));
+      const visible = messages.filter(m => m && !hidden.has(m.id) && !(currentUser === 'user2' && m.sender === 'user2' && m.unsentBySender)).slice().reverse();
       if (!visible.length) { list.innerHTML = '<div class="yt-empty">No messages yet. Send the first message below.</div>'; return; }
       list.innerHTML = visible.map(m => {
         const sender = m.sender === currentUser ? 'You' : (USERS[m.sender] ? USERS[m.sender].firstName : 'Contact');
