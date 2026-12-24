@@ -1852,10 +1852,10 @@
         <div class="yt-mode hidden" id="youtubeMode">
           <div class="yt-topbar"><div class="yt-brand"><span class="yt-logo"></span><span>YouTube</span></div><div class="yt-top-actions"><button onclick="enterInstagramLogin()" aria-label="Instagram login" title="Open Instagram login">◎ Instagram</button></div></div>
           <div class="yt-scroll">
-            <form class="yt-search-form" onsubmit="event.preventDefault(); submitYouTubeVideoLink();">
-              <input id="ytVideoUrlInput" type="url" inputmode="url" placeholder="Paste YouTube video link here…" aria-label="YouTube video link" required />
-              <button type="submit" aria-label="Play and share video">Play</button>
-            </form>
+            <div class="yt-search-form" role="search">
+              <input id="ytVideoUrlInput" type="text" inputmode="url" autocomplete="off" placeholder="Paste YouTube video link here…" aria-label="YouTube video link" />
+              <button type="button" aria-label="Play and share video" onclick="submitYouTubeVideoLink()">Play</button>
+            </div>
             <div id="ytLinkError" class="yt-link-error" role="status"></div>
             <div class="yt-categories">
               <a href="https://www.youtube.com/@zeebangla" target="_blank" rel="noopener">বাংলা সিরিয়াল</a>
@@ -1974,7 +1974,7 @@
     function extractYouTubeVideoId(rawUrl) {
       try {
         const url = new URL(String(rawUrl || '').trim());
-        const host = url.hostname.replace(/^www\\./, '').replace(/^m\\./, '');
+        const host = url.hostname.replace(/^www\./, '').replace(/^m\./, '');
         let id = '';
         if (host === 'youtu.be') id = url.pathname.split('/').filter(Boolean)[0] || '';
         else if (host === 'youtube.com' || host === 'youtube-nocookie.com') {
@@ -1991,8 +1991,12 @@
       const input = document.getElementById('ytVideoUrlInput');
       const error = document.getElementById('ytLinkError');
       if (!input) return;
-      const videoId = extractYouTubeVideoId(input.value);
-      if (!videoId) { if (error) error.textContent = 'कृपया सही YouTube वीडियो लिंक डालें।'; return; }
+      const videoId = extractYouTubeVideoId(input.value.trim());
+      if (!videoId) {
+        if (error) error.textContent = 'सही YouTube लिंक डालें, जैसे youtube.com/watch?v=XXXXXXXXXXX या youtu.be/XXXXXXXXXXX';
+        input.focus();
+        return;
+      }
       const video = { id: videoId, title: 'YouTube Video', channel: 'YouTube' };
       const oldIndex = YOUTUBE_VIDEO_ITEMS.findIndex(v => v.id === videoId);
       if (oldIndex >= 0) YOUTUBE_VIDEO_ITEMS.splice(oldIndex, 1);
