@@ -1881,7 +1881,7 @@
           <div class="yt-topbar"><div class="yt-brand"><span class="yt-logo"></span><span>YouTube</span></div><div class="yt-top-actions"><button type="button" onclick="toggleDarkMode()" aria-label="Toggle theme" title="Same theme as Instagram"><span id="ytDarkModeIcon">🌙</span></button><button onclick="enterInstagramLogin()" aria-label="Instagram login" title="Open Instagram login">◎ Instagram</button></div></div>
           <div class="yt-scroll">
             <div class="yt-search-form" role="search">
-              <input id="ytVideoUrlInput" type="text" inputmode="url" autocomplete="off" placeholder="Paste YouTube video link here…" aria-label="YouTube video link" />
+              <input id="ytVideoUrlInput" type="text" inputmode="url" autocomplete="off" placeholder="Paste YouTube video link here…" aria-label="YouTube video link" onkeydown="if(event.key==='Enter'){event.preventDefault();submitYouTubeVideoLink();}" />
               <button type="button" aria-label="Search and save video" onclick="submitYouTubeVideoLink()">Search</button>
             </div>
             <div id="ytLinkError" class="yt-link-error" role="status"></div>
@@ -2052,7 +2052,7 @@
       saveYouTubeVideos();
       input.value = '';
       if (error) error.textContent = 'वीडियो सेव हो गया।';
-      openYouTubeComments = true;
+      openYouTubeComments = false;
       activeYouTubeVideoId = videoId;
       renderYouTubeFeed();
       const scroll = document.querySelector('#youtubeMode .yt-scroll');
