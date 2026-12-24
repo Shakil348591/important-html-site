@@ -1624,6 +1624,11 @@
     .yt-top-actions{display:flex;gap:8px;align-items:center}
     .yt-top-actions button{border:1px solid #444;color:#fff;background:#242424;border-radius:22px;padding:8px 11px;font-weight:700}
     .yt-scroll{flex:1;overflow-y:auto;padding-bottom:12px}
+    .yt-search-form{display:flex;align-items:center;gap:8px;padding:10px 12px;background:#0f0f0f}
+    .yt-search-form input{flex:1;min-width:0;border:1px solid #444;border-radius:24px;background:#242424;color:#fff;padding:11px 15px;font-size:14px;outline:none}
+    .yt-search-form input:focus{border-color:#777}
+    .yt-search-form button{flex:0 0 auto;border:0;border-radius:22px;background:#272727;color:#fff;padding:10px 15px;font-weight:800;cursor:pointer}
+
     .yt-player{width:100%;aspect-ratio:16/9;background:#000}
     .yt-player iframe{width:100%;height:100%;border:0;display:block}
     .yt-video-title{padding:12px 14px 4px;font-size:16px;font-weight:700;line-height:1.35}
@@ -1843,6 +1848,10 @@
         <div class="yt-mode hidden" id="youtubeMode">
           <div class="yt-topbar"><div class="yt-brand"><span class="yt-logo"></span><span>YouTube</span></div><div class="yt-top-actions"><button onclick="enterInstagramLogin()" aria-label="Instagram login" title="Open Instagram login">◎ Instagram</button></div></div>
           <div class="yt-scroll">
+            <form class="yt-search-form" action="https://www.youtube.com/results" method="get" target="_blank" rel="noopener">
+              <input type="search" name="search_query" placeholder="Search videos, serials, songs…" aria-label="Search YouTube videos" required />
+              <button type="submit" aria-label="Search">Search</button>
+            </form>
             <div class="yt-categories">
               <a href="https://www.youtube.com/@zeebangla" target="_blank" rel="noopener">বাংলা সিরিয়াল</a>
               <a href="https://www.youtube.com/@StarJalsha" target="_blank" rel="noopener">Star Jalsha</a>
