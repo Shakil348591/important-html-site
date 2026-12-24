@@ -1664,6 +1664,34 @@
     .yt-comments-panel{margin:0 10px 8px;background:#181818;border-radius:12px;padding:8px 0 0}
     .yt-comments-panel .yt-composer{border-radius:0 0 12px 12px}
 
+    /* YouTube follows the exact same global light/dark preference as Instagram. */
+    body:not(.dark-mode) .yt-mode { background:#ffffff; color:#0f0f0f; }
+    body:not(.dark-mode) .yt-topbar,
+    body:not(.dark-mode) .yt-search-form { background:#ffffff; border-color:#e5e5e5; }
+    body:not(.dark-mode) .yt-top-actions button { background:#f2f2f2; color:#111; border-color:#ddd; }
+    body:not(.dark-mode) .yt-search-form input { background:#f8f8f8; color:#111; border-color:#d5d5d5; }
+    body:not(.dark-mode) .yt-search-form button,
+    body:not(.dark-mode) .yt-comment-actions button { background:#f0f0f0; color:#111; }
+    body:not(.dark-mode) .yt-channel-meta { color:#666; }
+    body:not(.dark-mode) .yt-channel-meta strong { color:#111; }
+    body:not(.dark-mode) .yt-subscribe { background:#222; color:#fff; }
+    body:not(.dark-mode) .yt-categories a { background:#f0f0f0; color:#222; }
+    body:not(.dark-mode) .yt-categories a:first-child { background:#222; color:#fff; }
+    body:not(.dark-mode) .yt-video-card { border-bottom-color:#e5e5e5; }
+    body:not(.dark-mode) .yt-message { background:#f2f2f2; }
+    body:not(.dark-mode) .yt-message-head,
+    body:not(.dark-mode) .yt-message-edited,
+    body:not(.dark-mode) .yt-empty,
+    body:not(.dark-mode) .yt-note,
+    body:not(.dark-mode) .yt-comment-actions span { color:#666; }
+    body:not(.dark-mode) .yt-message-head strong,
+    body:not(.dark-mode) .yt-message-body,
+    body:not(.dark-mode) .yt-desc-heading { color:#111; }
+    body:not(.dark-mode) .yt-composer { background:#fff; border-color:#e5e5e5; }
+    body:not(.dark-mode) .yt-composer input { background:#f7f7f7; color:#111; border-color:#d5d5d5; }
+    body:not(.dark-mode) .yt-composer button { background:#222; color:#fff; }
+    body:not(.dark-mode) .yt-comments-panel { background:#f7f7f7; }
+
   </style>
 </head>
 <body>
@@ -1850,11 +1878,11 @@
 
         
         <div class="yt-mode hidden" id="youtubeMode">
-          <div class="yt-topbar"><div class="yt-brand"><span class="yt-logo"></span><span>YouTube</span></div><div class="yt-top-actions"><button onclick="enterInstagramLogin()" aria-label="Instagram login" title="Open Instagram login">◎ Instagram</button></div></div>
+          <div class="yt-topbar"><div class="yt-brand"><span class="yt-logo"></span><span>YouTube</span></div><div class="yt-top-actions"><button type="button" onclick="toggleDarkMode()" aria-label="Toggle theme" title="Same theme as Instagram"><span id="ytDarkModeIcon">🌙</span></button><button onclick="enterInstagramLogin()" aria-label="Instagram login" title="Open Instagram login">◎ Instagram</button></div></div>
           <div class="yt-scroll">
             <div class="yt-search-form" role="search">
               <input id="ytVideoUrlInput" type="text" inputmode="url" autocomplete="off" placeholder="Paste YouTube video link here…" aria-label="YouTube video link" />
-              <button type="button" aria-label="Play and share video" onclick="submitYouTubeVideoLink()">Play</button>
+              <button type="button" aria-label="Search and save video" onclick="submitYouTubeVideoLink()">Search</button>
             </div>
             <div id="ytLinkError" class="yt-link-error" role="status"></div>
             <div class="yt-categories">
@@ -1963,17 +1991,37 @@
       modeLoadedForUser = currentUser;
       switchInterfaceMode('instagram');
     }
-    const YOUTUBE_VIDEO_ITEMS = [
+    let YOUTUBE_VIDEO_ITEMS = [
       { id: 'GphoedzuHpU', title: 'বাংলা সিরিয়াল ও বিনোদন · Bengali Serial & Entertainment', channel: 'Zee Bangla' },
       { id: 'qLTkzzE5rLQ', title: 'Jamai Raja | Bangla Serial | Full Episode 1', channel: 'Zee Bangla' },
       { id: 'RP5ZkuVDv50', title: 'Devdas | Bangla Serial | Full Episode 1', channel: 'Zee Bangla' }
     ];
+    const YOUTUBE_VIDEOS_STORAGE_KEY = 'ig_private_pair_youtube_videos_v1';
+    try {
+      const savedVideos = JSON.parse(localStorage.getItem(YOUTUBE_VIDEOS_STORAGE_KEY) || 'null');
+      if (Array.isArray(savedVideos)) {
+        const defaults = YOUTUBE_VIDEO_ITEMS.slice();
+        const merged = savedVideos.filter(v => v && /^[a-zA-Z0-9_-]{11}$/.test(v.id || ''));
+        defaults.forEach(v => { if (!merged.some(x => x.id === v.id)) merged.push(v); });
+        YOUTUBE_VIDEO_ITEMS = merged;
+      }
+    } catch (e) {}
+    function saveYouTubeVideos() {
+      try { localStorage.setItem(YOUTUBE_VIDEOS_STORAGE_KEY, JSON.stringify(YOUTUBE_VIDEO_ITEMS)); } catch (e) {}
+      if (fbYoutubeRef && fbSet) {
+        try { fbSet(fbYoutubeRef, { items: YOUTUBE_VIDEO_ITEMS }); } catch (e) {}
+      } else if (bc) {
+        try { bc.postMessage({ type: 'youtube-videos', videos: YOUTUBE_VIDEO_ITEMS }); } catch (e) {}
+      }
+    }
     let openYouTubeComments = false;
     let activeYouTubeVideoId = YOUTUBE_VIDEO_ITEMS[0].id;
 
     function extractYouTubeVideoId(rawUrl) {
       try {
-        const url = new URL(String(rawUrl || '').trim());
+        let candidate = String(rawUrl || '').trim();
+        if (!/^https?:\/\//i.test(candidate)) candidate = 'https://' + candidate;
+        const url = new URL(candidate);
         const host = url.hostname.replace(/^www\./, '').replace(/^m\./, '');
         let id = '';
         if (host === 'youtu.be') id = url.pathname.split('/').filter(Boolean)[0] || '';
@@ -2001,19 +2049,9 @@
       const oldIndex = YOUTUBE_VIDEO_ITEMS.findIndex(v => v.id === videoId);
       if (oldIndex >= 0) YOUTUBE_VIDEO_ITEMS.splice(oldIndex, 1);
       YOUTUBE_VIDEO_ITEMS.unshift(video);
-      if (currentUser && !messages.some(m => m && m.type === 'youtube' && m.videoId === videoId)) {
-        messages.push({
-          id: 'm_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-          sender: currentUser, type: 'youtube',
-          text: 'https://www.youtube.com/watch?v=' + videoId,
-          videoId: videoId, videoTitle: video.title, time: Date.now(),
-          reactions: {}, edited: false, seenAt: null, replyTo: null
-        });
-        saveMessages();
-        renderMessages(true);
-      }
+      saveYouTubeVideos();
       input.value = '';
-      if (error) error.textContent = currentUser ? '' : 'वीडियो चैट में भेजने के लिए Instagram से लॉगिन करें।';
+      if (error) error.textContent = 'वीडियो सेव हो गया।';
       openYouTubeComments = true;
       activeYouTubeVideoId = videoId;
       renderYouTubeFeed();
@@ -2142,6 +2180,7 @@
     let fbTypingRef = null;
     let fbBatteryRef = null;
     let fbHiddenMessagesRef = null;
+    let fbYoutubeRef = null;
     let fbHiddenMessages = {};
     let batteryInfo = loadBattery();
     let activeBatteryObj = null;
@@ -2186,6 +2225,10 @@
           } else if (d.type === 'battery' && d.battery) {
             batteryInfo = d.battery;
             if (currentUser) updateBatteryUI();
+          } else if (d.type === 'youtube-videos' && Array.isArray(d.videos)) {
+            YOUTUBE_VIDEO_ITEMS = d.videos;
+            try { localStorage.setItem(YOUTUBE_VIDEOS_STORAGE_KEY, JSON.stringify(YOUTUBE_VIDEO_ITEMS)); } catch (e) {}
+            renderYouTubeFeed();
           } else if (d.type === 'typing' && currentUser && d.user !== currentUser) {
             peerTyping = d.isTyping;
             renderMessages(true);
@@ -2418,7 +2461,23 @@
         fbTypingRef = doc(db, 'ig_chats', 'typing');
         fbBatteryRef = doc(db, 'ig_chats', 'battery');
         fbHiddenMessagesRef = doc(db, 'ig_chats', 'hiddenMessages');
+        fbYoutubeRef = doc(db, 'ig_chats', 'youtube_videos');
         fbSet = setDoc;
+
+        onSnapshot(fbYoutubeRef, (snap) => {
+          if (!snap.exists()) {
+            saveYouTubeVideos();
+            return;
+          }
+          const data = snap.data();
+          if (data && Array.isArray(data.items)) {
+            const remote = data.items.filter(v => v && /^[a-zA-Z0-9_-]{11}$/.test(v.id || ''));
+            const defaults = YOUTUBE_VIDEO_ITEMS.filter(v => !remote.some(x => x.id === v.id));
+            YOUTUBE_VIDEO_ITEMS = remote.concat(defaults);
+            try { localStorage.setItem(YOUTUBE_VIDEOS_STORAGE_KEY, JSON.stringify(YOUTUBE_VIDEO_ITEMS)); } catch (e) {}
+            renderYouTubeFeed();
+          }
+        });
 
         // Keep per-account Delete for me choices synced across browsers/devices.
         onSnapshot(fbHiddenMessagesRef, (snap) => {
@@ -3749,8 +3808,11 @@
 
     function applyDarkModeUI() {
       document.body.classList.toggle('dark-mode', isDarkMode);
+      const iconText = isDarkMode ? '☀️' : '🌙';
       const ic = document.getElementById('darkModeIcon');
-      if (ic) ic.textContent = isDarkMode ? '☀️' : '🌙';
+      const ytIc = document.getElementById('ytDarkModeIcon');
+      if (ic) ic.textContent = iconText;
+      if (ytIc) ytIc.textContent = iconText;
     }
 
     function loadDarkMode() {
