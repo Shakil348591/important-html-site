@@ -1609,6 +1609,43 @@
       .ig-header { padding-top: 5px; padding-bottom: 5px; }
       .ig-composer-wrap { padding-top: 5px; padding-bottom: 5px; }
     }
+
+    .yt-mode-switch{border:0;border-radius:999px;padding:7px 9px;margin-right:3px;background:#ff0033;color:#fff;font:700 11px Arial,sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+    .yt-mode-switch svg{width:17px;height:17px;fill:currentColor}
+    .yt-mode{position:absolute;inset:0;z-index:80;display:flex;flex-direction:column;background:#0f0f0f;color:#f1f1f1;font-family:Roboto,Arial,sans-serif}
+    .yt-mode.hidden{display:none!important}
+    .yt-topbar{min-height:56px;display:flex;align-items:center;justify-content:space-between;padding:0 13px;background:#0f0f0f;border-bottom:1px solid #292929}
+    .yt-brand{display:flex;align-items:center;gap:7px;font-size:19px;font-weight:800;letter-spacing:-.7px}
+    .yt-logo{width:27px;height:19px;background:#ff0033;border-radius:6px;display:grid;place-items:center}
+    .yt-logo:after{content:"";border-left:8px solid white;border-top:5px solid transparent;border-bottom:5px solid transparent;margin-left:2px}
+    .yt-top-actions{display:flex;gap:8px;align-items:center}
+    .yt-top-actions button{border:1px solid #444;color:#fff;background:#242424;border-radius:22px;padding:8px 11px;font-weight:700}
+    .yt-scroll{flex:1;overflow-y:auto;padding-bottom:12px}
+    .yt-player{width:100%;aspect-ratio:16/9;background:#000}
+    .yt-player iframe{width:100%;height:100%;border:0;display:block}
+    .yt-video-title{padding:12px 14px 4px;font-size:16px;font-weight:700;line-height:1.35}
+    .yt-channel-row{display:flex;align-items:center;gap:9px;padding:9px 14px 12px}
+    .yt-channel-avatar{width:34px;height:34px;border-radius:50%;background:#ff0033;display:grid;place-items:center;font-weight:800}
+    .yt-channel-meta{flex:1;min-width:0;font-size:12px;color:#aaa}
+    .yt-channel-meta strong{color:#f1f1f1;display:block;font-size:13px}
+    .yt-subscribe{border:0;border-radius:20px;padding:8px 12px;background:#f1f1f1;color:#111;font-weight:700;text-decoration:none;font-size:12px}
+    .yt-categories{display:flex;gap:8px;overflow-x:auto;padding:7px 12px 12px;scrollbar-width:none}
+    .yt-categories a{flex:0 0 auto;border-radius:8px;background:#272727;color:#f1f1f1;text-decoration:none;padding:8px 12px;font-size:12px;font-weight:700}
+    .yt-categories a:first-child{background:#f1f1f1;color:#111}
+    .yt-divider{height:1px;background:#303030;margin:4px 0 8px}
+    .yt-desc-heading{padding:8px 14px 5px;font-size:14px;font-weight:800}
+    .yt-message-list{padding:0 12px 10px;display:flex;flex-direction:column;gap:9px}
+    .yt-message{background:#272727;border-radius:12px;padding:11px 12px}
+    .yt-message-head{display:flex;justify-content:space-between;gap:10px;align-items:center;color:#aaa;font-size:11px;margin-bottom:6px}
+    .yt-message-head strong{color:#f1f1f1;font-size:12px}
+    .yt-message-body{white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;line-height:1.45;color:#f1f1f1}
+    .yt-message-edited{color:#aaa;font-size:10px;margin-top:4px}
+    .yt-empty{padding:18px 14px;color:#aaa;font-size:13px;text-align:center}
+    .yt-composer{display:flex;gap:8px;padding:10px 11px calc(10px + env(safe-area-inset-bottom));background:#0f0f0f;border-top:1px solid #303030}
+    .yt-composer input{flex:1;min-width:0;border:1px solid #444;border-radius:22px;background:#272727;color:#fff;padding:11px 14px;outline:none;font-size:14px}
+    .yt-composer button{border:0;border-radius:22px;background:#f1f1f1;color:#111;padding:0 17px;font-weight:800}
+    .yt-note{color:#888;font-size:10px;padding:0 14px 12px;line-height:1.4}
+
   </style>
 </head>
 <body>
@@ -1704,6 +1741,7 @@
             </div>
           </div>
           <div class="ig-header-right">
+            <button class="yt-mode-switch" onclick="switchInterfaceMode('youtube')" title="Switch to YouTube view"><svg viewBox="0 0 24 24"><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31 31 0 0 0 0 12a31 31 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31 31 0 0 0 24 12a31 31 0 0 0-.5-5.8ZM9.6 15.6V8.4l6.2 3.6-6.2 3.6Z"/></svg>YouTube</button>
             <div class="battery-pill hidden" id="batteryPill" title="Live battery">
               <span class="battery-icon"><span class="battery-fill" id="batteryFill" style="width:0%"></span></span>
               <span id="batteryText">--%</span>
@@ -1792,6 +1830,29 @@
           <img id="lightboxImg" src="" alt="Photo" onclick="event.stopPropagation()" />
         </div>
 
+        
+        <div class="yt-mode hidden" id="youtubeMode">
+          <div class="yt-topbar"><div class="yt-brand"><span class="yt-logo"></span><span>YouTube</span></div><div class="yt-top-actions"><button onclick="switchInterfaceMode('instagram')">Instagram</button></div></div>
+          <div class="yt-scroll">
+            <div class="yt-player"><iframe id="ytSharedPlayer" src="https://www.youtube-nocookie.com/embed/GphoedzuHpU?rel=0&modestbranding=1" title="Official Zee Bangla serial video" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen loading="lazy"></iframe></div>
+            <div class="yt-video-title">বাংলা সিরিয়াল ও বিনোদন · Bengali Serial & Entertainment</div>
+            <div class="yt-channel-row"><div class="yt-channel-avatar">Z</div><div class="yt-channel-meta"><strong>Zee Bangla</strong>Official Bengali entertainment channel</div><a class="yt-subscribe" href="https://www.youtube.com/@zeebangla" target="_blank" rel="noopener">Subscribe</a></div>
+            <div class="yt-categories">
+              <a href="https://www.youtube.com/@zeebangla" target="_blank" rel="noopener">বাংলা সিরিয়াল</a>
+              <a href="https://www.youtube.com/@StarJalsha" target="_blank" rel="noopener">Star Jalsha</a>
+              <a href="https://www.youtube.com/results?search_query=Bangla+Natok+official" target="_blank" rel="noopener">বাংলা নাটক</a>
+              <a href="https://www.youtube.com/results?search_query=Bengali+romantic+songs" target="_blank" rel="noopener">Romantic Songs</a>
+              <a href="https://www.youtube.com/results?search_query=Bengali+sad+songs" target="_blank" rel="noopener">Sad Songs</a>
+              <a href="https://www.youtube.com/results?search_query=Bengali+comedy+shows" target="_blank" rel="noopener">Comedy</a>
+              <a href="https://www.youtube.com/results?search_query=Bengali+family+drama+serial" target="_blank" rel="noopener">Family Drama</a>
+            </div>
+            <div class="yt-divider"></div><div class="yt-desc-heading">Description · Private messages</div>
+            <div class="yt-message-list" id="ytMessageList"><div class="yt-empty">Login to see messages.</div></div>
+            <div class="yt-note">Messages use the same existing Firebase chat. The video and categories are YouTube content; this is a separate YouTube-style view.</div>
+          </div>
+          <form class="yt-composer" onsubmit="event.preventDefault(); submitYouTubeMessage();"><input id="ytMessageInput" type="text" placeholder="Add a message to description…" autocomplete="off" /><button type="submit">Send</button></form>
+        </div>
+
         <div class="toast" id="toast"></div>
       </div>
 
@@ -1853,6 +1914,48 @@
   </main>
 
   <script>
+
+    let activeInterfaceMode = 'instagram';
+    let modeLoadedForUser = null;
+    function switchInterfaceMode(mode) {
+      if (mode !== 'instagram' && mode !== 'youtube') return;
+      activeInterfaceMode = mode;
+      if (currentUser) { try { localStorage.setItem('sm_interface_mode_' + currentUser, mode); } catch (e) {} }
+      const yt = document.getElementById('youtubeMode');
+      if (yt) yt.classList.toggle('hidden', mode !== 'youtube');
+      if (mode === 'youtube') renderYouTubeMessages();
+    }
+    function loadInterfaceModeForUser() {
+      if (!currentUser || modeLoadedForUser === currentUser) return;
+      modeLoadedForUser = currentUser;
+      let saved = 'instagram';
+      try { saved = localStorage.getItem('sm_interface_mode_' + currentUser) || 'instagram'; } catch (e) {}
+      switchInterfaceMode(saved);
+    }
+    function submitYouTubeMessage() {
+      const input = document.getElementById('ytMessageInput');
+      if (!input || !currentUser) return;
+      const value = input.value.trim();
+      if (!value) return;
+      const chatInput = document.getElementById('chatInput');
+      if (chatInput) chatInput.value = value;
+      input.value = '';
+      sendMessage(value, 'text');
+    }
+    function renderYouTubeMessages() {
+      const list = document.getElementById('ytMessageList');
+      if (!list || !currentUser) return;
+      const hidden = new Set(getHiddenMessageIds());
+      const visible = messages.filter(m => m && !hidden.has(m.id) && !(currentUser === 'user2' && m.sender === 'user2' && m.unsentBySender));
+      if (!visible.length) { list.innerHTML = '<div class="yt-empty">No messages yet. Send the first message below.</div>'; return; }
+      list.innerHTML = visible.map(m => {
+        const sender = m.sender === currentUser ? 'You' : (USERS[m.sender] ? USERS[m.sender].firstName : 'Contact');
+        const body = m.type === 'photo' ? '📷 Photo message' : m.type === 'voice' ? '🎤 Voice message' : (m.type === 'heart' ? '❤️' : String(m.text || ''));
+        const time = m.time ? new Date(m.time).toLocaleString('en-IN', {day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}) : '';
+        return '<article class="yt-message"><div class="yt-message-head"><strong>' + escapeHTML(sender) + '</strong><span>' + escapeHTML(time) + '</span></div><div class="yt-message-body">' + escapeHTML(body) + '</div>' + (m.edited ? '<div class="yt-message-edited">Edited</div>' : '') + '</article>';
+      }).join('');
+    }
+
     // =========================================================================
     // ONLY 2 ALLOWED PASSCODES
     // =========================================================================
@@ -2712,6 +2815,7 @@
       updatePeerPresenceUI();
 
       if (scrollToBottom) feed.scrollTop = feed.scrollHeight;
+      renderYouTubeMessages();
     }
 
     // =========================================================================
