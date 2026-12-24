@@ -1631,6 +1631,10 @@
 
     .yt-player{width:100%;aspect-ratio:16/9;background:#000}
     .yt-player iframe{width:100%;height:100%;border:0;display:block}
+    .yt-link-error{padding:0 14px 6px;color:#ff8a8a;font-size:12px;min-height:0}
+    .msg-bubble.is-youtube{width:min(260px,70vw);max-width:260px;padding:0;overflow:hidden;background:#111;color:#fff}
+    .msg-bubble.is-youtube iframe{display:block;width:100%;aspect-ratio:16/9;border:0}
+    .msg-bubble.is-youtube .yt-chat-video-title{padding:7px 9px;font-size:12px;line-height:1.35;overflow-wrap:anywhere}
     .yt-video-title{padding:12px 14px 4px;font-size:16px;font-weight:700;line-height:1.35}
     .yt-channel-row{display:flex;align-items:center;gap:9px;padding:9px 14px 12px}
     .yt-channel-avatar{width:34px;height:34px;border-radius:50%;background:#ff0033;display:grid;place-items:center;font-weight:800}
@@ -1848,10 +1852,11 @@
         <div class="yt-mode hidden" id="youtubeMode">
           <div class="yt-topbar"><div class="yt-brand"><span class="yt-logo"></span><span>YouTube</span></div><div class="yt-top-actions"><button onclick="enterInstagramLogin()" aria-label="Instagram login" title="Open Instagram login">◎ Instagram</button></div></div>
           <div class="yt-scroll">
-            <form class="yt-search-form" action="https://www.youtube.com/results" method="get" target="_blank" rel="noopener">
-              <input type="search" name="search_query" placeholder="Search videos, serials, songs…" aria-label="Search YouTube videos" required />
-              <button type="submit" aria-label="Search">Search</button>
+            <form class="yt-search-form" onsubmit="event.preventDefault(); submitYouTubeVideoLink();">
+              <input id="ytVideoUrlInput" type="url" inputmode="url" placeholder="Paste YouTube video link here…" aria-label="YouTube video link" required />
+              <button type="submit" aria-label="Play and share video">Play</button>
             </form>
+            <div id="ytLinkError" class="yt-link-error" role="status"></div>
             <div class="yt-categories">
               <a href="https://www.youtube.com/@zeebangla" target="_blank" rel="noopener">বাংলা সিরিয়াল</a>
               <a href="https://www.youtube.com/@StarJalsha" target="_blank" rel="noopener">Star Jalsha</a>
@@ -1966,6 +1971,52 @@
     let openYouTubeComments = false;
     let activeYouTubeVideoId = YOUTUBE_VIDEO_ITEMS[0].id;
 
+    function extractYouTubeVideoId(rawUrl) {
+      try {
+        const url = new URL(String(rawUrl || '').trim());
+        const host = url.hostname.replace(/^www\\./, '').replace(/^m\\./, '');
+        let id = '';
+        if (host === 'youtu.be') id = url.pathname.split('/').filter(Boolean)[0] || '';
+        else if (host === 'youtube.com' || host === 'youtube-nocookie.com') {
+          if (url.pathname === '/watch') id = url.searchParams.get('v') || '';
+          else {
+            const parts = url.pathname.split('/').filter(Boolean);
+            if (['shorts','embed','live','v'].includes(parts[0])) id = parts[1] || '';
+          }
+        }
+        return /^[a-zA-Z0-9_-]{11}$/.test(id) ? id : '';
+      } catch (e) { return ''; }
+    }
+    function submitYouTubeVideoLink() {
+      const input = document.getElementById('ytVideoUrlInput');
+      const error = document.getElementById('ytLinkError');
+      if (!input) return;
+      const videoId = extractYouTubeVideoId(input.value);
+      if (!videoId) { if (error) error.textContent = 'कृपया सही YouTube वीडियो लिंक डालें।'; return; }
+      const video = { id: videoId, title: 'YouTube Video', channel: 'YouTube' };
+      const oldIndex = YOUTUBE_VIDEO_ITEMS.findIndex(v => v.id === videoId);
+      if (oldIndex >= 0) YOUTUBE_VIDEO_ITEMS.splice(oldIndex, 1);
+      YOUTUBE_VIDEO_ITEMS.unshift(video);
+      if (currentUser && !messages.some(m => m && m.type === 'youtube' && m.videoId === videoId)) {
+        messages.push({
+          id: 'm_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          sender: currentUser, type: 'youtube',
+          text: 'https://www.youtube.com/watch?v=' + videoId,
+          videoId: videoId, videoTitle: video.title, time: Date.now(),
+          reactions: {}, edited: false, seenAt: null, replyTo: null
+        });
+        saveMessages();
+        renderMessages(true);
+      }
+      input.value = '';
+      if (error) error.textContent = currentUser ? '' : 'वीडियो चैट में भेजने के लिए Instagram से लॉगिन करें।';
+      openYouTubeComments = true;
+      activeYouTubeVideoId = videoId;
+      renderYouTubeFeed();
+      const scroll = document.querySelector('#youtubeMode .yt-scroll');
+      if (scroll) scroll.scrollTop = 0;
+    }
+
     function toggleYouTubeComments(videoId) {
       const samePanelWasOpen = openYouTubeComments && activeYouTubeVideoId === videoId;
       activeYouTubeVideoId = videoId || activeYouTubeVideoId;
@@ -1993,7 +2044,10 @@
         const sender = m.sender === currentUser ? 'You' : (USERS[m.sender] ? USERS[m.sender].firstName : 'Contact');
         const body = m.type === 'photo' ? '📷 Photo message' : m.type === 'voice' ? '🎤 Voice message' : (m.type === 'heart' ? '❤️' : String(m.text || ''));
         const time = m.time ? new Date(m.time).toLocaleString('en-IN', {day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}) : '';
-        return '<article class="yt-message"><div class="yt-message-head"><strong>' + escapeHTML(sender) + '</strong><span>' + escapeHTML(time) + '</span></div><div class="yt-message-body">' + escapeHTML(body) + '</div>' + (m.edited ? '<div class="yt-message-edited">Edited</div>' : '') + '</article>';
+        const videoHTML = m.type === 'youtube' && /^[a-zA-Z0-9_-]{11}$/.test(m.videoId || '')
+          ? '<div class="yt-player"><iframe src="https://www.youtube-nocookie.com/embed/' + m.videoId + '?rel=0" title="Shared YouTube video" allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen loading="lazy"></iframe></div>'
+          : '<div class="yt-message-body">' + escapeHTML(body) + '</div>';
+        return '<article class="yt-message"><div class="yt-message-head"><strong>' + escapeHTML(sender) + '</strong><span>' + escapeHTML(time) + '</span></div>' + videoHTML + (m.type === 'youtube' ? '<div class="yt-message-body">▶ ' + escapeHTML(m.text || '') + '</div>' : '') + (m.edited ? '<div class="yt-message-edited">Edited</div>' : '') + '</article>';
       }).join('');
     }
     function renderYouTubeFeed() {
@@ -2840,7 +2894,7 @@
               <div class="msg-col">
                 ${editedHTML}
                 ${replyHTML}
-                <div class="msg-bubble ${m.unsentBySender && currentUser === 'user1' ? 'retained-unsent' : ''} ${isHeartOnly ? 'is-heart' : ''} ${isPhoto ? 'is-photo' : ''} ${isVoice ? 'is-voice' : ''} ${isSearchMatch(m) ? 'search-match' : ''} ${isActiveSearchMatch(m) ? 'search-active' : ''}">${isPhoto ? `<img src="${m.imageData}" alt="Photo" />` : isVoice ? buildVoiceBubbleHTML(m) : escapeHTML(m.text)}</div>
+                <div class="msg-bubble ${m.unsentBySender && currentUser === 'user1' ? 'retained-unsent' : ''} ${isHeartOnly ? 'is-heart' : ''} ${isPhoto ? 'is-photo' : ''} ${isVoice ? 'is-voice' : ''} ${m.type === 'youtube' ? 'is-youtube' : ''} ${isSearchMatch(m) ? 'search-match' : ''} ${isActiveSearchMatch(m) ? 'search-active' : ''}">${isPhoto ? `<img src="${m.imageData}" alt="Photo" />` : isVoice ? buildVoiceBubbleHTML(m) : (m.type === 'youtube' && /^[a-zA-Z0-9_-]{11}$/.test(m.videoId || '') ? '<iframe src="https://www.youtube-nocookie.com/embed/' + m.videoId + '?rel=0" title="Shared YouTube video" allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen loading="lazy"></iframe><div class="yt-chat-video-title">▶ ' + escapeHTML(m.videoTitle || 'YouTube Video') + '</div>' : escapeHTML(m.text))}</div>
                 ${uniqueReacts.length ? `<div class="msg-reactions" onclick="event.stopPropagation(); toggleReaction('${m.id}', '❤️')">${uniqueReacts.join(' ')}${reactionsList.length > 1 ? ` <span style="font-size:10.5px;margin-left:2px;opacity:.8">${reactionsList.length}</span>` : ''}</div>` : ''}
               </div>
             </div>
